@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RIFTLORE — Crônicas de Runeterra</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#05080f;
+    --panel:#0a1428;
+    --panel-2:#0e1c38;
+    --gold:#c8aa6e;
+    --gold-bright:#f0e6d2;
+    --gold-deep:#785a28;
+    --cyan:#0ac8b9;
+    --blood:#a6192e;
+    --text-muted:#a5a191;
+    --line: rgba(200,170,110,0.28);
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  html{scroll-behavior:smooth;}
+
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+  }
+
+  body{
+    background:var(--void);
+    color:var(--gold-bright);
+    font-family:'Spectral', serif;
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  h1,h2,h3,.brand,.eyebrow,.cta-primary,.cta-ghost, .hex-label, nav a{
+    font-family:'Cinzel', serif;
+    letter-spacing:0.04em;
+  }
+
+  .mono{ font-family:'JetBrains Mono', monospace; }
+
+  /* ---------- Hex grid ambient background ---------- */
+  .hex-bg{
+    position:fixed;
+    inset:0;
+    z-index:0;
+    pointer-events:none;
+    opacity:0.5;
+    background-image:
+      repeating-linear-gradient(120deg, transparent 0 62px, rgba(200,170,110,0.05) 62px 63px),
+      repeating-linear-gradient(60deg, transparent 0 62px, rgba(200,170,110,0.05) 62px 63px),
+      repeating-linear-gradient(0deg, transparent 0 62px, rgba(200,170,110,0.035) 62px 63px);
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 10%, transparent 75%);
+            mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 10%, transparent 75%);
+    animation: driftBg 60s linear infinite;
+  }
+  @keyframes driftBg{
+    0%{ background-position: 0 0, 0 0, 0 0; }
+    100%{ background-position: 620px 0, -620px 0, 0 620px; }
+  }
+
+  a{ color:inherit; text-decoration:none; }
+
+  body{ padding-top:38px; }
+
+  /* ---------- Spark trail canvas ---------- */
+  .spark-canvas{
+    position:fixed;
+    inset:0;
+    z-index:1;
+    pointer-events:none;
+  }
+
+  /* ---------- Nexus health bar ---------- */
+  .nexus-bar{
+    position:fixed;
+    top:0; left:0; right:0;
+    z-index:50;
+    height:38px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:0 6vw;
+    background:linear-gradient(180deg, rgba(5,8,15,0.96), rgba(5,8,15,0.85));
+    border-bottom:1px solid var(--line);
+    backdrop-filter: blur(4px);
+  }
+  .nexus-icon{ color:var(--cyan); font-size:0.95rem; flex:0 0 auto; }
+  .nexus-label{
+    flex:0 0 auto;
+    font-size:0.62rem;
+    letter-spacing:0.2em;
+    color:var(--text-muted);
+    display:none;
+  }
+  @media (min-width:560px){ .nexus-label{ display:inline; } }
+  .nexus-track{
+    flex:1 1 auto;
+    height:7px;
+    background:rgba(200,170,110,0.15);
+    position:relative;
+    overflow:hidden;
+    clip-path:polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  }
+  .nexus-fill{
+    height:100%;
+    width:100%;
+    background:linear-gradient(90deg, var(--cyan), var(--gold));
+    transition:width .08s linear, background .5s ease;
+    box-shadow:0 0 12px rgba(10,200,185,0.6);
+  }
+  .nexus-pct{
+    flex:0 0 auto;
+    font-size:0.68rem;
+    color:var(--text-muted);
+    min-width:38px;
+    text-align:right;
+  }
+
+  .victory-overlay{
+    position:fixed;
+    inset:0;
+    z-index:59;
+    background:rgba(5,8,15,0.55);
+    backdrop-filter: blur(3px);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .7s ease;
+  }
+  .victory-overlay.show{ opacity:1; }
+
+  .victory-banner{
+    position:fixed;
+    top:50%; left:50%;
+    transform:translate(-50%,-50%) scale(0.85);
+    z-index:60;
+    text-align:center;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .7s ease, transform .7s ease;
+    padding:38px 54px;
+    background:radial-gradient(ellipse at center, rgba(10,16,28,0.96) 0%, rgba(5,8,15,0.92) 60%, rgba(5,8,15,0.75) 100%);
+    border:1px solid var(--line);
+    clip-path: polygon(24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px);
+    box-shadow: 0 0 80px rgba(0,0,0,0.6);
+  }
+  .victory-banner.show{ opacity:1; transform:translate(-50%,-50%) scale(1); }
+  .victory-banner span{
+    display:block;
+    font-family:'Cinzel', serif;
+    font-weight:900;
+    font-size:clamp(1.6rem, 5.5vw, 3.4rem);
+    color:var(--gold-bright);
+    text-shadow:0 0 40px var(--gold), 0 0 90px var(--cyan);
+    letter-spacing:0.08em;
+  }
+  .victory-banner small{
+    display:block;
+    margin-top:10px;
+    font-family:'JetBrains Mono', monospace;
+    color:var(--cyan);
+    letter-spacing:0.28em;
+    font-size:0.72rem;
+  }
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    position:relative;
+    z-index:5;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:26px 6vw;
+    border-bottom:1px solid var(--line);
+  }
+  .brand{
+    font-size:1.05rem;
+    font-weight:700;
+    color:var(--gold-bright);
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .brand .glyph{ color:var(--cyan); font-size:1.3rem; }
+  .topbar nav{ display:flex; gap:34px; font-size:0.78rem; }
+  .topbar nav a{ color:var(--text-muted); transition:color .25s; }
+  .topbar nav a:hover, .topbar nav a:focus-visible{ color:var(--cyan); }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    position:relative;
+    z-index:2;
+    min-height:92vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:8vh 6vw 6vh;
+  }
+  .eyebrow{
+    color:var(--cyan);
+    font-size:0.72rem;
+    font-weight:600;
+    letter-spacing:0.35em;
+    margin-bottom:22px;
+  }
+  .hero h1{
+    font-size:clamp(2.4rem, 7vw, 5.4rem);
+    font-weight:900;
+    line-height:1.05;
+    color:var(--gold-bright);
+    text-shadow: 0 0 40px rgba(200,170,110,0.35);
+  }
+  .hero h1 span{
+    color:var(--cyan);
+    text-shadow: 0 0 30px rgba(10,200,185,0.55);
+  }
+  .lede{
+    max-width:560px;
+    margin:26px auto 0;
+    color:var(--text-muted);
+    font-size:1.05rem;
+    line-height:1.7;
+    font-style:italic;
+  }
+  .cta-row{
+    margin-top:44px;
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+    justify-content:center;
+  }
+  .cta-primary, .cta-ghost{
+    padding:15px 34px;
+    font-size:0.78rem;
+    font-weight:700;
+    letter-spacing:0.12em;
+    cursor:pointer;
+    border:none;
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  }
+  .cta-primary{
+    background:linear-gradient(135deg, var(--gold) 0%, var(--gold-deep) 100%);
+    color:var(--void);
+    transition: filter .25s, transform .25s;
+  }
+  .cta-primary:hover{ filter:brightness(1.15); transform:translateY(-2px); }
+  .cta-ghost{
+    background:transparent;
+    color:var(--gold-bright);
+    border:1px solid var(--line);
+    transition: border-color .25s, color .25s;
+  }
+  .cta-ghost:hover{ border-color:var(--cyan); color:var(--cyan); }
+
+  .scroll-cue{
+    margin-top:70px;
+    width:1px;
+    height:52px;
+    background:linear-gradient(var(--gold), transparent);
+    position:relative;
+    animation: pulseLine 2.4s ease-in-out infinite;
+  }
+  @keyframes pulseLine{
+    0%,100%{ opacity:0.3; } 50%{ opacity:1; }
+  }
+
+  /* ---------- Ticker ---------- */
+  .ticker{
+    position:relative;
+    z-index:2;
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+    background:var(--panel);
+    overflow:hidden;
+    padding:14px 0;
+  }
+  .ticker-track{
+    display:flex;
+    gap:60px;
+    white-space:nowrap;
+    width:max-content;
+    animation: scrollTicker 32s linear infinite;
+    font-size:0.72rem;
+    letter-spacing:0.18em;
+    color:var(--text-muted);
+  }
+  .ticker-track span{ display:flex; align-items:center; gap:10px; }
+  .ticker-track b{ color:var(--cyan); }
+  @keyframes scrollTicker{
+    0%{ transform:translateX(0); }
+    100%{ transform:translateX(-50%); }
+  }
+
+  /* ---------- Sections generic ---------- */
+  section{
+    position:relative;
+    z-index:2;
+    padding:110px 6vw;
+    max-width:1240px;
+    margin:0 auto;
+  }
+  section h2{
+    font-size:clamp(1.7rem, 3.4vw, 2.5rem);
+    color:var(--gold-bright);
+    text-align:center;
+  }
+  .section-sub{
+    text-align:center;
+    color:var(--text-muted);
+    max-width:480px;
+    margin:14px auto 0;
+    font-style:italic;
+    font-size:0.95rem;
+  }
+
+  .reveal{
+    opacity:0;
+    transform:translateY(28px);
+    transition:opacity .8s ease, transform .8s ease;
+  }
+  .reveal.is-visible{ opacity:1; transform:translateY(0); }
+
+  /* ---------- Champion select ---------- */
+  .splash-panel{
+    margin:56px 0 46px;
+    min-height:220px;
+    background:linear-gradient(180deg, var(--panel-2), var(--panel));
+    border:1px solid var(--line);
+    clip-path: polygon(24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px);
+    display:flex;
+    align-items:center;
+    gap:40px;
+    padding:38px 44px;
+    transition: box-shadow .4s ease;
+  }
+  .splash-emblem{
+    flex:0 0 auto;
+    width:110px;
+    height:110px;
+    clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--void);
+    transition: background .4s ease;
+  }
+  .splash-emblem svg{
+    width:58%;
+    height:58%;
+    overflow:visible;
+  }
+  .splash-body{ flex:1 1 auto; min-width:0; }
+  .splash-region{
+    font-size:0.68rem;
+    letter-spacing:0.3em;
+    color:var(--cyan);
+    margin-bottom:8px;
+  }
+  .splash-name{
+    font-family:'Cinzel', serif;
+    font-size:1.9rem;
+    font-weight:700;
+    color:var(--gold-bright);
+  }
+  .splash-title{
+    font-style:italic;
+    color:var(--text-muted);
+    margin:4px 0 16px;
+    font-size:0.95rem;
+  }
+  .splash-desc{
+    color:var(--text-muted);
+    line-height:1.65;
+    font-size:0.92rem;
+    max-width:640px;
+  }
+  .splash-role{
+    display:inline-block;
+    margin-top:16px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.68rem;
+    letter-spacing:0.14em;
+    padding:6px 12px;
+    border:1px solid var(--line);
+    color:var(--gold);
+  }
+
+  .hex-row{
+    display:flex;
+    gap:20px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+  .hex-btn{
+    background:var(--panel);
+    border:1px solid var(--line);
+    width:84px;
+    height:84px;
+    clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Cinzel', serif;
+    font-weight:700;
+    font-size:1.3rem;
+    color:var(--text-muted);
+    transition: transform .25s ease, border-color .25s ease, color .25s ease, box-shadow .25s ease;
+  }
+  .hex-btn:hover, .hex-btn:focus-visible{
+    transform:translateY(-6px);
+    color:var(--void);
+    outline:none;
+  }
+  .hex-btn.active{
+    color:var(--void);
+    box-shadow:0 0 26px var(--glow, var(--cyan));
+  }
+
+  /* ---------- Regions ---------- */
+  .region-grid{
+    margin-top:54px;
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));
+    gap:22px;
+  }
+  .region-card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    padding:30px 26px;
+    clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+    transition: transform .3s ease, border-color .3s ease;
+  }
+  .region-card:hover{ transform:translateY(-6px); border-color: var(--accent, var(--gold)); }
+  .region-emblem{
+    width:14px; height:14px;
+    background:var(--accent, var(--gold));
+    transform:rotate(45deg);
+    margin-bottom:20px;
+  }
+  .region-card h3{
+    font-size:1.05rem;
+    color:var(--gold-bright);
+    margin-bottom:10px;
+  }
+  .region-card p{
+    color:var(--text-muted);
+    font-size:0.88rem;
+    line-height:1.6;
+  }
+
+  /* ---------- Footer ---------- */
+  footer{
+    position:relative;
+    z-index:2;
+    border-top:1px solid var(--line);
+    padding:50px 6vw 40px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:20px;
+    align-items:center;
+    justify-content:space-between;
+    color:var(--text-muted);
+    font-size:0.75rem;
+  }
+  footer .foot-links{ display:flex; gap:26px; }
+  footer .foot-links a{ transition:color .25s; }
+  footer .foot-links a:hover{ color:var(--cyan); }
+
+  @media (max-width:720px){
+    .topbar nav{ display:none; }
+    .splash-panel{ flex-direction:column; text-align:center; padding:30px 24px; }
+    .splash-body{ width:100%; }
+    footer{ flex-direction:column; text-align:center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hex-bg" aria-hidden="true"></div>
+<canvas id="sparkCanvas" class="spark-canvas" aria-hidden="true"></canvas>
+
+<div class="nexus-bar" role="progressbar" aria-label="Progresso da leitura — vida do Nexus" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+  <span class="nexus-icon">⬡</span>
+  <span class="nexus-label mono">NEXUS INIMIGO</span>
+  <div class="nexus-track"><div class="nexus-fill" id="nexusFill"></div></div>
+  <span class="nexus-pct mono" id="nexusPct">100%</span>
+</div>
+
+<div class="victory-overlay" id="victoryOverlay" aria-hidden="true"></div>
+<div class="victory-banner" id="victoryBanner" aria-hidden="true">
+  <span>NEXUS DESTRUÍDO</span>
+  <small>VITÓRIA — VOCÊ LEU ATÉ O FIM</small>
+</div>
+
+<header class="topbar">
+  <div class="brand"><span class="glyph">⬡</span> RIFTLORE</div>
+  <nav>
+    <a href="#campeoes">Campeões</a>
+    <a href="#regioes">Regiões</a>
+    <a href="#top">Início</a>
+  </nav>
+</header>
+
+<section class="hero" id="top">
+  <p class="eyebrow">CRÔNICAS DE RUNETERRA</p>
+  <h1>A LENDA <span>NASCE</span><br>NO RIFT</h1>
+  <p class="lede">Cinco lanes, um só destino. Cada partida escreve uma página nova na guerra eterna entre Demacia, Noxus e as terras que ainda não escolheram um lado.</p>
+  <div class="cta-row">
+    <button class="cta-primary" onclick="document.getElementById('campeoes').scrollIntoView()">Escolher Campeão</button>
+    <a class="cta-ghost" href="#regioes">Explorar Regiões</a>
+  </div>
+  <div class="scroll-cue" aria-hidden="true"></div>
+</section>
+
+<div class="ticker" aria-hidden="true">
+  <div class="ticker-track" id="tickerTrack"></div>
+</div>
+
+<section id="campeoes">
+  <h2 class="reveal">Sala de Seleção</h2>
+  <p class="section-sub reveal">Toque em um emblema hexagonal para revelar o campeão.</p>
+
+  <div class="splash-panel reveal" id="splashPanel">
+    <div class="splash-emblem" id="splashEmblem" style="background:var(--gold);">?</div>
+    <div class="splash-body">
+      <p class="splash-region" id="splashRegion">SELECIONE UM CAMPEÃO</p>
+      <h3 class="splash-name" id="splashName">Aguardando escolha…</h3>
+      <p class="splash-title" id="splashTitle">O Rift observa, silencioso.</p>
+      <p class="splash-desc" id="splashDesc">Cada campeão carrega uma filosofia de combate diferente. Escolha um emblema abaixo para conhecer sua história e seu papel na batalha.</p>
+      <span class="splash-role" id="splashRole">— — —</span>
+    </div>
+  </div>
+
+  <div class="hex-row reveal" id="hexRow"></div>
+</section>
+
+<section id="regioes">
+  <h2 class="reveal">Regiões de Runeterra</h2>
+  <p class="section-sub reveal">Oito reinos, oito ideias diferentes sobre o que significa vencer.</p>
+  <div class="region-grid" id="regionGrid"></div>
+</section>
+
+<footer>
+  <span>© 2026 RIFTLORE — projeto de fã, não afiliado à Riot Games.</span>
+  <div class="foot-links">
+    <a href="#campeoes">Campeões</a>
+    <a href="#regioes">Regiões</a>
+    <a href="#top">Voltar ao topo</a>
+  </div>
+</footer>
+
+<script>
+  const champions = [
+    { id:"AH", name:"Ahri", region:"Ionia", title:"A Nove Caudas", role:"MAGA / ASSASSINA",
+      accent:"#8a6fd1", desc:"Nascida do equilíbrio espiritual de Ionia, caça essências alheias para reencontrar a própria humanidade perdida." },
+    { id:"GA", name:"Garen", region:"Demacia", title:"A Força de Demacia", role:"LUTADOR",
+      accent:"#c8aa6e", desc:"Não recua, não negocia com a magia que teme. Sua espada é a lei viva do reino que jurou proteger." },
+    { id:"JX", name:"Jinx", region:"Zaun", title:"O Estopim Solto", role:"ATIRADORA",
+      accent:"#e64aa9", desc:"Filha dos becos tóxicos de Zaun, transforma o caos em arte e a destruição em uma piada só sua." },
+    { id:"DA", name:"Darius", region:"Noxus", title:"A Mão de Noxus", role:"LUTADOR",
+      accent:"#a6192e", desc:"Acredita que a força é a única verdade que sobrevive à história. Onde seu machado passa, fronteiras desaparecem." },
+    { id:"AS", name:"Ashe", region:"Freljord", title:"A Rainha Arqueira Gélida", role:"ATIRADORA",
+      accent:"#4fb6e8", desc:"Herdeira de um povo fragmentado pelo gelo, tenta unir tribos rivais com flechas em vez de espadas." },
+    { id:"LX", name:"Lux", region:"Demacia", title:"A Dama da Luminosidade", role:"MAGA",
+      accent:"#e5c687", desc:"Esconde um poder que Demacia teme em quem o possui — e o usa exatamente para provar que o reino está errado." },
+    { id:"YA", name:"Yasuo", region:"Ionia", title:"O Andarilho Inflexível", role:"LUTADOR / ASSASSINO",
+      accent:"#3aa6a0", desc:"Persegue a própria redenção com uma lâmina que corta o vento — e a lembrança de um erro que não comete duas vezes." },
+    { id:"TH", name:"Thresh", region:"Ilhas das Sombras", title:"O Carcereiro das Correntes", role:"SUPORTE",
+      accent:"#3fa187", desc:"Colecionador de almas que confunde tortura com arte. Cada corrente lançada é um convite que ninguém deveria aceitar." },
+  ];
+
+  const regions = [
+    { name:"Demacia", accent:"#c8aa6e", desc:"Reino de justiça absoluta, onde a magia é temida e a honra é lei inegociável." },
+    { name:"Noxus", accent:"#a6192e", desc:"Império que recompensa apenas a força — não importa de onde ela venha." },
+    { name:"Ionia", accent:"#3aa6a0", desc:"Terra de espíritos e equilíbrio, ferida por uma guerra que nunca terminou de verdade." },
+    { name:"Freljord", accent:"#4fb6e8", desc:"Tribos gélidas divididas entre a guerra, a conquista e a verdadeira união." },
+    { name:"Zaun", accent:"#6bbf59", desc:"Subterrâneo tóxico de Piltover, onde a inovação nasce da necessidade e do perigo." },
+    { name:"Piltover", accent:"#b08d57", desc:"A cidade do progresso, onde hextech promete um futuro brilhante — a um custo." },
+    { name:"Shurima", accent:"#d9a441", desc:"Império deserto que um dia governou o mundo e sonha em despertar de novo." },
+    { name:"Ilhas das Sombras", accent:"#3fa187", desc:"Arquipélago amaldiçoado onde os mortos se recusam a permanecer mortos." },
+  ];
+
+  const tickerItems = [
+    "PRIMEIRO SANGUE", "DRAGÃO ANCESTRAL ABATIDO", "TRIPLA ELIMINAÇÃO", "BARÃO NASHOR CONQUISTADO",
+    "TORRE DESTRUÍDA", "SEQUÊNCIA LENDÁRIA", "INIBIDOR DERRUBADO", "ACE DA EQUIPE",
+  ];
+
+  // Sigilos originais desenhados à mão em SVG — símbolos inspirados na essência
+  // de cada campeão (não são artes oficiais/splash arts da Riot Games).
+  const icons = {
+    AH: `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="9" fill="currentColor"/>
+      <path d="M50 50 C 68 32 88 34 87 14" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M50 50 C 63 57 78 70 68 88" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M50 50 C 31 58 16 72 26 90" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`,
+    GA: `<svg viewBox="0 0 100 100"><path d="M50 8 L50 68" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      <path d="M32 28 L68 28" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="50" cy="15" r="5" fill="currentColor"/>
+      <path d="M50 68 L40 82 L50 94 L60 82 Z" fill="currentColor"/></svg>`,
+    JX: `<svg viewBox="0 0 100 100"><path d="M50 12 L66 55 L50 44 L34 55 Z" fill="currentColor"/>
+      <path d="M50 44 L50 82" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      <path d="M38 82 L50 95 L62 82" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="22" cy="28" r="4" fill="currentColor"/><circle cx="78" cy="32" r="3" fill="currentColor"/></svg>`,
+    DA: `<svg viewBox="0 0 100 100"><path d="M50 8 L50 92" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+      <path d="M50 18 C 84 12 90 46 50 46 C 14 46 16 14 50 18 Z" fill="currentColor"/></svg>`,
+    AS: `<svg viewBox="0 0 100 100"><path d="M28 12 C 12 50 12 50 28 88" stroke="currentColor" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <path d="M18 50 L86 50" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+      <path d="M74 39 L86 50 L74 61" stroke="currentColor" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M28 12 L28 88" stroke="currentColor" stroke-width="2" opacity="0.5"/></svg>`,
+    LX: `<svg viewBox="0 0 100 100"><path d="M50 42 L50 92" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+      <path d="M50 6 L57 27 L79 27 L61 40 L68 61 L50 48 L32 61 L39 40 L21 27 L43 27 Z" fill="currentColor"/></svg>`,
+    YA: `<svg viewBox="0 0 100 100"><path d="M16 84 C 38 62 62 38 88 12" stroke="currentColor" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M12 54 C 24 48 36 48 42 60" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.55"/>
+      <path d="M24 70 C 36 64 48 64 54 76" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.55"/></svg>`,
+    TH: `<svg viewBox="0 0 100 100"><rect x="33" y="30" width="34" height="38" rx="5" fill="currentColor"/>
+      <path d="M50 30 L50 14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="50" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="4"/>
+      <path d="M50 68 L50 82" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="50" cy="90" r="7" fill="none" stroke="currentColor" stroke-width="4"/></svg>`,
+  };
+
+  function buildTicker(){
+    const track = document.getElementById('tickerTrack');
+    const loopItems = [...tickerItems, ...tickerItems];
+    track.innerHTML = loopItems.map(t => `<span><b>◆</b>${t}</span>`).join('');
+  }
+
+  function buildHexRow(){
+    const row = document.getElementById('hexRow');
+    row.innerHTML = champions.map((c, i) => `
+      <button class="hex-btn" data-index="${i}" style="--glow:${c.accent}"
+        onmouseenter="this.style.background='${c.accent}'"
+        onmouseleave="if(!this.classList.contains('active')) this.style.background='var(--panel)'"
+        aria-label="Ver ${c.name}">${c.id}</button>
+    `).join('');
+    row.querySelectorAll('.hex-btn').forEach(btn => {
+      btn.addEventListener('click', () => selectChampion(parseInt(btn.dataset.index)));
+    });
+  }
+
+  function selectChampion(i){
+    const c = champions[i];
+    document.getElementById('splashRegion').textContent = c.region.toUpperCase();
+    document.getElementById('splashName').textContent = c.name;
+    document.getElementById('splashTitle').textContent = c.title;
+    document.getElementById('splashDesc').textContent = c.desc;
+    document.getElementById('splashRole').textContent = c.role;
+    const emblem = document.getElementById('splashEmblem');
+    emblem.style.background = c.accent;
+    emblem.innerHTML = icons[c.id];
+    document.getElementById('splashPanel').style.boxShadow = `0 0 50px ${c.accent}33`;
+
+    document.querySelectorAll('.hex-btn').forEach((btn, idx) => {
+      btn.classList.toggle('active', idx === i);
+      btn.style.background = idx === i ? c.accent : 'var(--panel)';
+    });
+  }
+
+  function buildRegions(){
+    const grid = document.getElementById('regionGrid');
+    grid.innerHTML = regions.map(r => `
+      <div class="region-card" style="--accent:${r.accent}">
+        <div class="region-emblem"></div>
+        <h3>${r.name}</h3>
+        <p>${r.desc}</p>
+      </div>
+    `).join('');
+  }
+
+  function setupReveals(){
+    const els = document.querySelectorAll('.reveal');
+    if(!('IntersectionObserver' in window)){
+      els.forEach(el => el.classList.add('is-visible'));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if(entry.isIntersecting){
+          entry.target.classList.add('is-visible');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold:0.15 });
+    els.forEach(el => io.observe(el));
+  }
+
+  buildTicker();
+  buildHexRow();
+  buildRegions();
+  setupReveals();
+
+  /* ---------- Nexus health bar (scroll = combat progress) ---------- */
+  (function setupNexusBar(){
+    const fill = document.getElementById('nexusFill');
+    const pct = document.getElementById('nexusPct');
+    const bar = document.querySelector('.nexus-bar');
+    const banner = document.getElementById('victoryBanner');
+    const overlay = document.getElementById('victoryOverlay');
+    let victoryFired = false;
+    let ticking = false;
+
+    function update(){
+      const doc = document.documentElement;
+      const scrollable = doc.scrollHeight - doc.clientHeight;
+      const progress = scrollable > 0 ? window.scrollY / scrollable : 0;
+      const health = Math.max(0, Math.min(1, 1 - progress));
+      const healthPct = Math.round(health * 100);
+
+      fill.style.width = healthPct + '%';
+      pct.textContent = healthPct + '%';
+      bar.setAttribute('aria-valuenow', healthPct);
+
+      if(healthPct > 50){
+        fill.style.background = 'linear-gradient(90deg, var(--cyan), var(--gold))';
+      } else if(healthPct > 15){
+        fill.style.background = 'linear-gradient(90deg, var(--gold), var(--blood))';
+      } else {
+        fill.style.background = 'linear-gradient(90deg, var(--blood), #ff5a3c)';
+      }
+
+      if(healthPct <= 0 && !victoryFired){
+        victoryFired = true;
+        banner.classList.add('show');
+        overlay.classList.add('show');
+        if(window.spawnBurst) window.spawnBurst();
+        setTimeout(() => {
+          banner.classList.remove('show');
+          overlay.classList.remove('show');
+        }, 3200);
+      } else if(healthPct > 2 && victoryFired){
+        victoryFired = false; // allow retrigger if user scrolls back down again
+      }
+
+      ticking = false;
+    }
+
+    window.addEventListener('scroll', () => {
+      if(!ticking){
+        requestAnimationFrame(update);
+        ticking = true;
+      }
+    }, { passive:true });
+
+    update();
+  })();
+
+  /* ---------- Hextech spark trail (cursor / touch) ---------- */
+  (function setupSparkTrail(){
+    const canvas = document.getElementById('sparkCanvas');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduceMotion){ canvas.style.display = 'none'; return; }
+
+    const ctx = canvas.getContext('2d');
+    let w, h, particles = [];
+    const colors = ['#0ac8b9', '#c8aa6e', '#f0e6d2'];
+
+    function resize(){
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function addParticle(x, y, burst){
+      const count = burst ? 1 : 1;
+      for(let i=0;i<count;i++){
+        particles.push({
+          x, y,
+          vx: (Math.random()-0.5) * (burst ? 9 : 1.4),
+          vy: (Math.random()-0.5) * (burst ? 9 : 1.4) - (burst ? 0 : 0.3),
+          life: 1,
+          decay: burst ? (0.012 + Math.random()*0.01) : (0.02 + Math.random()*0.02),
+          size: burst ? (2 + Math.random()*3) : (1 + Math.random()*2),
+          color: colors[Math.floor(Math.random()*colors.length)]
+        });
+      }
+    }
+
+    let lastMove = 0;
+    function onMove(x, y){
+      const now = performance.now();
+      if(now - lastMove < 16) return;
+      lastMove = now;
+      addParticle(x, y, false);
+    }
+    window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
+    window.addEventListener('touchmove', e => {
+      if(e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive:true });
+
+    window.spawnBurst = function(){
+      const cx = w/2, cy = h/2;
+      for(let i=0;i<90;i++) addParticle(cx, cy, true);
+    };
+
+    function loop(){
+      ctx.clearRect(0,0,w,h);
+      particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.01;
+        p.life -= p.decay;
+        if(p.life > 0){
+          ctx.globalAlpha = Math.max(p.life, 0);
+          ctx.fillStyle = p.color;
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+          ctx.fill();
+        }
+      });
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      particles = particles.filter(p => p.life > 0);
+      requestAnimationFrame(loop);
+    }
+    loop();
+  })();
+</script>
+
+</body>
+</html>
