@@ -69,13 +69,6 @@
 
   body{ padding-top:38px; }
 
-  /* ---------- Spark trail canvas ---------- */
-  .spark-canvas{
-    position:fixed;
-    inset:0;
-    z-index:1;
-    pointer-events:none;
-  }
 
   /* ---------- Nexus health bar ---------- */
   .nexus-bar{
@@ -486,7 +479,6 @@
 <body>
 
 <div class="hex-bg" aria-hidden="true"></div>
-<canvas id="sparkCanvas" class="spark-canvas" aria-hidden="true"></canvas>
 
 <div class="nexus-bar" role="progressbar" aria-label="Progresso da leitura — vida do Nexus" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
   <span class="nexus-icon">⬡</span>
@@ -497,8 +489,8 @@
 
 <div class="victory-overlay" id="victoryOverlay" aria-hidden="true"></div>
 <div class="victory-banner" id="victoryBanner" aria-hidden="true">
-  <span>NEXUS DESTRUÍDO</span>
-  <small>VITÓRIA — VOCÊ LEU ATÉ O FIM</small>
+  <span>NEXUS DESTROYED</span>
+  <small>VICTORY — VOCÊ LEU ATÉ O FIM</small>
 </div>
 
 <header class="topbar">
@@ -515,7 +507,7 @@
   <h1>A LENDA <span>NASCE</span><br>NO RIFT</h1>
   <p class="lede">Cinco lanes, um só destino. Cada partida escreve uma página nova na guerra eterna entre Demacia, Noxus e as terras que ainda não escolheram um lado.</p>
   <div class="cta-row">
-    <button class="cta-primary" onclick="document.getElementById('campeoes').scrollIntoView()">Escolher Campeão</button>
+    <button class="cta-primary" onclick="document.getElementById('campeoes').scrollIntoView()">Selecione o Campeão</button>
     <a class="cta-ghost" href="#regioes">Explorar Regiões</a>
   </div>
   <div class="scroll-cue" aria-hidden="true"></div>
@@ -526,14 +518,14 @@
 </div>
 
 <section id="campeoes">
-  <h2 class="reveal">Sala de Seleção</h2>
+  <h2 class="reveal">Selecione o Campeão</h2>
   <p class="section-sub reveal">Toque em um emblema hexagonal para revelar o campeão.</p>
 
   <div class="splash-panel reveal" id="splashPanel">
     <div class="splash-emblem" id="splashEmblem" style="background:var(--gold);">?</div>
     <div class="splash-body">
-      <p class="splash-region" id="splashRegion">SELECIONE UM CAMPEÃO</p>
-      <h3 class="splash-name" id="splashName">Aguardando escolha…</h3>
+      <p class="splash-region" id="splashRegion">SELECT A CHAMPION</p>
+      <h3 class="splash-name" id="splashName">Awaiting selection…</h3>
       <p class="splash-title" id="splashTitle">O Rift observa, silencioso.</p>
       <p class="splash-desc" id="splashDesc">Cada campeão carrega uma filosofia de combate diferente. Escolha um emblema abaixo para conhecer sua história e seu papel na batalha.</p>
       <span class="splash-role" id="splashRole">— — —</span>
@@ -590,8 +582,8 @@
   ];
 
   const tickerItems = [
-    "PRIMEIRO SANGUE", "DRAGÃO ANCESTRAL ABATIDO", "TRIPLA ELIMINAÇÃO", "BARÃO NASHOR CONQUISTADO",
-    "TORRE DESTRUÍDA", "SEQUÊNCIA LENDÁRIA", "INIBIDOR DERRUBADO", "ACE DA EQUIPE",
+    "FIRST BLOOD", "ELDER DRAGON SLAIN", "TRIPLE KILL", "BARON NASHOR SLAIN",
+    "TURRET DESTROYED", "LEGENDARY", "INHIBITOR DESTROYED", "ACE",
   ];
 
   // Sigilos originais desenhados à mão em SVG — símbolos inspirados na essência
@@ -750,80 +742,6 @@
     }, { passive:true });
 
     update();
-  })();
-
-  /* ---------- Hextech spark trail (cursor / touch) ---------- */
-  (function setupSparkTrail(){
-    const canvas = document.getElementById('sparkCanvas');
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if(reduceMotion){ canvas.style.display = 'none'; return; }
-
-    const ctx = canvas.getContext('2d');
-    let w, h, particles = [];
-    const colors = ['#0ac8b9', '#c8aa6e', '#f0e6d2'];
-
-    function resize(){
-      w = canvas.width = window.innerWidth;
-      h = canvas.height = window.innerHeight;
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    function addParticle(x, y, burst){
-      const count = burst ? 1 : 1;
-      for(let i=0;i<count;i++){
-        particles.push({
-          x, y,
-          vx: (Math.random()-0.5) * (burst ? 9 : 1.4),
-          vy: (Math.random()-0.5) * (burst ? 9 : 1.4) - (burst ? 0 : 0.3),
-          life: 1,
-          decay: burst ? (0.012 + Math.random()*0.01) : (0.02 + Math.random()*0.02),
-          size: burst ? (2 + Math.random()*3) : (1 + Math.random()*2),
-          color: colors[Math.floor(Math.random()*colors.length)]
-        });
-      }
-    }
-
-    let lastMove = 0;
-    function onMove(x, y){
-      const now = performance.now();
-      if(now - lastMove < 16) return;
-      lastMove = now;
-      addParticle(x, y, false);
-    }
-    window.addEventListener('mousemove', e => onMove(e.clientX, e.clientY));
-    window.addEventListener('touchmove', e => {
-      if(e.touches[0]) onMove(e.touches[0].clientX, e.touches[0].clientY);
-    }, { passive:true });
-
-    window.spawnBurst = function(){
-      const cx = w/2, cy = h/2;
-      for(let i=0;i<90;i++) addParticle(cx, cy, true);
-    };
-
-    function loop(){
-      ctx.clearRect(0,0,w,h);
-      particles.forEach(p => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.01;
-        p.life -= p.decay;
-        if(p.life > 0){
-          ctx.globalAlpha = Math.max(p.life, 0);
-          ctx.fillStyle = p.color;
-          ctx.shadowBlur = 8;
-          ctx.shadowColor = p.color;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
-          ctx.fill();
-        }
-      });
-      ctx.globalAlpha = 1;
-      ctx.shadowBlur = 0;
-      particles = particles.filter(p => p.life > 0);
-      requestAnimationFrame(loop);
-    }
-    loop();
   })();
 </script>
 
